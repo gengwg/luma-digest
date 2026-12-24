@@ -16,6 +16,7 @@ import json
 import os
 import re
 import smtplib
+import ssl
 import sys
 import time
 import urllib.parse
@@ -202,7 +203,7 @@ def main():
     msg.set_content(body)
 
     def smtp_session():
-        s = smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30)
+        s = smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30, context=ssl.create_default_context())
         try:
             s.login(user, os.environ["LUMA_GMAIL_APP_PASSWORD"])
         except Exception:

@@ -3,6 +3,8 @@ import importlib.util
 import json
 import os
 import smtplib
+import ssl
+import sys
 import unittest
 from datetime import UTC, datetime
 from unittest import mock
@@ -40,6 +42,19 @@ class Parse(unittest.TestCase):
             ev["DESCRIPTION"],
             "Get up-to-date information at: https://luma.com/wjmtvwvw\n\nAgenda — vLLM",
         )
+
+
+class Send(unittest.TestCase):
+    @mock.patch.dict(os.environ, {"LUMA_GMAIL_USER": "me@example.com", "LUMA_GMAIL_APP_PASSWORD": "x"})
+    @mock.patch.object(sys, "argv", ["luma-digest.py"])
+    @mock.patch.object(luma, "fetch_events", return_value=[])
+    @mock.patch.object(luma.smtplib, "SMTP_SSL")
+    def test_checks_the_mail_servers_certificate_before_logging_in(self, smtp_ssl, fetch_events):
+        luma.main()
+        context = smtp_ssl.call_args.kwargs.get("context")
+        self.assertIsNotNone(context, "smtplib's default context accepts any certificate")
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
 
 
 class Fetch(unittest.TestCase):
